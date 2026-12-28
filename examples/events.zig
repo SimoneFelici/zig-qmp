@@ -13,9 +13,9 @@ pub fn main(init: std.process.Init) !void {
 
     var client: qmp.Client = try .init(init.gpa, &reader.interface, &writer.interface);
 
-    _ = try client.execute("query-status");
-    _ = try client.execute("hola");
-    _ = try client.execute("quit");
+    _ = try client.execute("query-status", {});
+    _ = try client.execute("hola", {});
+    _ = try client.execute("quit", {});
 
     while (try client.next(init.gpa)) |message| {
         defer message.deinit();

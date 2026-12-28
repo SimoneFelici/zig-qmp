@@ -30,11 +30,11 @@ pub const Client = struct {
     }
 
     /// Send a command and return the id
-    pub fn execute(self: *Client, command: []const u8) std.Io.Writer.Error!u32 {
+    pub fn execute(self: *Client, command: []const u8, arguments: anytype) std.Io.Writer.Error!u32 {
         const id = self.next_id;
         self.next_id += 1;
 
-        try std.json.Stringify.value(.{ .execute = command, .id = id }, .{}, self.writer);
+        try std.json.Stringify.value(.{ .execute = command, .arguments = arguments, .id = id }, .{}, self.writer);
         try self.writer.flush();
 
         return id;
@@ -129,7 +129,7 @@ test "connection" {
     var writer: std.Io.Writer = .fixed(&buffer);
 
     var client: Client = try .init(gpa, &reader, &writer);
-    const id = try client.execute("quit");
+    const id = try client.execute("quit", {});
 
     const event = (try client.next(gpa)).?;
     defer event.deinit();
@@ -158,7 +158,7 @@ test "wrong command" {
     var writer: std.Io.Writer = .fixed(&buffer);
 
     var client: Client = try .init(gpa, &reader, &writer);
-    const id = try client.execute("hola");
+    const id = try client.execute("hola", {});
 
     const response = (try client.next(gpa)).?;
     defer response.deinit();
