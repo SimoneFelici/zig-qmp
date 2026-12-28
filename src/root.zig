@@ -165,3 +165,16 @@ test "wrong command" {
     try std.testing.expectEqual(id, response.value.failure.id.?);
     try std.testing.expectEqualStrings("CommandNotFound", response.value.failure.class);
 }
+
+test "arguments" {
+    var reader: std.Io.Reader = .fixed("");
+    var buffer: [256]u8 = undefined;
+    var writer: std.Io.Writer = .fixed(&buffer);
+
+    var client: Client = .{ .reader = &reader, .writer = &writer };
+    _ = try client.execute("device_del", .{ .id = "usb0" });
+
+    try std.testing.expectEqualStrings(
+        \\{"execute":"device_del","arguments":{"id":"usb0"},"id":0}
+    , writer.buffered());
+}
