@@ -5,7 +5,7 @@ pub fn main(init: std.process.Init) !void {
     const stream = try qmp.connect(init.io, .{ .unix = "/tmp/qmp.sock" });
     defer stream.close(init.io);
 
-    var buffer: [64 * 1024]u8 = undefined;
+    var buffer: [4 * 1024]u8 = undefined;
     var reader = stream.reader(init.io, &buffer);
 
     var write_buffer: [1024]u8 = undefined;
@@ -14,6 +14,7 @@ pub fn main(init: std.process.Init) !void {
     var client: qmp.Client = try .init(init.gpa, &reader.interface, &writer.interface);
 
     _ = try client.execute("query-status", {});
+    _ = try client.execute("query-qmp-schema", {});
     _ = try client.execute("hola", {});
     _ = try client.execute("quit", {});
 

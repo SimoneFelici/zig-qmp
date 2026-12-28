@@ -1,5 +1,7 @@
 const std = @import("std");
 
+const max_message_size = 10 * 1024 * 1024;
+
 pub const ConnectError = std.Io.net.UnixAddress.InitError ||
     std.Io.net.UnixAddress.ConnectError ||
     std.Io.net.IpAddress.ConnectError;
@@ -42,8 +44,19 @@ pub const Client = struct {
 
     /// Wait for the next message, null when QEMU closes the connection
     pub fn next(self: *Client, gpa: std.mem.Allocator) NextError!?std.json.Parsed(Message) {
-        const json = try self.reader.takeDelimiter('\n') orelse return null;
-        const parsed = std.json.parseFromSlice(Line, gpa, json, .{
+        var json: std.Io.Writer.Allocating = .init(gpa);
+        defer json.deinit();
+        _ = self.reader.streamDelimiterLimit(&json.writer, '\n', .limited(max_message_size)) catch |err| switch (err) {
+            error.WriteFailed => return error.OutOfMemory,
+            else => |e| return e,
+        };
+
+        self.reader.discardAll(1) catch |err| switch (err) {
+            error.EndOfStream => if (json.written().len == 0) return null,
+            error.ReadFailed => return error.ReadFailed,
+        };
+
+        const parsed = std.json.parseFromSlice(Line, gpa, json.written(), .{
             .ignore_unknown_fields = true,
             .allocate = .alloc_always,
         }) catch |err| switch (err) {
