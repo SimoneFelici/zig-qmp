@@ -55,7 +55,3 @@ You can start QEMU with a QMP socket at `/tmp/qmp.sock`:
 qemu-system-x86_64 -display none -qmp unix:/tmp/qmp.sock,server=on,wait=off
 zig build run
 ```
-
-## License
-
-MIT
