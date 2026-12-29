@@ -1,6 +1,7 @@
 # zig-qmp
 
 A small QMP client library.
+
 You can send commands, read responses and events.
 
 Requires Zig 0.17.1.
